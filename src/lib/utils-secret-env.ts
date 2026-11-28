@@ -19,6 +19,12 @@ export async function decodeEnv(encryptedValue: string | any): Promise<string> {
       Helpers.warn(`Not able to get master key for ${encryptedValue}`);
     }
 
+    if (!masterKey) {
+
+      Helpers.warn(`[taon] No master key to decrypt, returning empty string`);
+      return '';
+    }
+
     return await UtilsSecretEnv.decrypt(encryptedValue, masterKey);
   }
   return encryptedValue;
