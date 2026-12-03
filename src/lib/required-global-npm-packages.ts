@@ -5,7 +5,7 @@
 export const requiredForDev = {
   npm: [
     //#region @backend
-    { name: 'pm2', version: '5.4.3' },
+    { name: 'pm2' },
     { name: 'npm-run', version: '4.1.2' },
     { name: 'rimraf', version: '3.0.2' },
     { name: 'mkdirp' },
@@ -13,8 +13,8 @@ export const requiredForDev = {
     { name: 'taon-http-server' },
     { name: 'prettier' },
     { name: 'fkill', installName: 'fkill-cli' },
-    { name: 'mocha' },
-    { name: 'jest' },
+    // { name: 'mocha' },
+    // { name: 'jest' },
     { name: 'ts-node' },
     { name: 'taon-vsce' },
     { name: 'webpack-bundle-analyzer' },
