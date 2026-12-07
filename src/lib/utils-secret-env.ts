@@ -20,12 +20,16 @@ export async function decodeEnv(encryptedValue: string | any): Promise<string> {
     }
 
     if (!masterKey) {
-
       Helpers.warn(`[taon] No master key to decrypt, returning empty string`);
       return '';
     }
 
-    return await UtilsSecretEnv.decrypt(encryptedValue, masterKey);
+    const payload = encryptedValue.slice(
+      UtilsSecretEnv.TAON_ENCRYPTED_START.length,
+      -UtilsSecretEnv.TAON_ENCRYPTED_END.length,
+    );
+
+    return await UtilsSecretEnv.decrypt(payload, masterKey);
   }
   return encryptedValue;
 }
@@ -38,7 +42,7 @@ export namespace UtilsSecretEnv {
 
   const VERSION = 'v1';
 
-  const PBKDF2_ITERATIONS = 600_000;
+  const PBKDF2_ITERATIONS = 60_000;
   const SALT_LENGTH = 16;
   const IV_LENGTH = 12;
   const KEY_LENGTH = 256;
