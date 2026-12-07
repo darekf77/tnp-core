@@ -37,6 +37,7 @@ export * from './utils-secret-env';
 export * from './utils-passwords';
 export * from './utils-temp-folder';
 export * from './utils-browser';
+export * from './utils-cloudflare';
 // export * from './utils-imports';
 export * from './lowdb'; // @backend
 export * from './jsonc-parser';
@@ -58,6 +59,7 @@ export const globalSpinner = {
     'start' | 'text' | 'succeed' | 'stop' | 'fail'
   > {
     //#region @backendFunc
+    // @ts-ignore
     return global.spinner;
     //#endregion
   },
