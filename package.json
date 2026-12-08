@@ -1,6 +1,6 @@
 {
   "name": "tnp-core",
-  "version": "21.0.198",
+  "version": "21.0.200",
   "scripts": {
     "mkdocs": "python3 -m mkdocs",
     "taon init": "taon init",
