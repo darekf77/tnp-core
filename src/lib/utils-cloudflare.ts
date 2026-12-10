@@ -95,8 +95,17 @@ export namespace UtilsCloudflare {
     //#region @backendFunc
     //#region @esmRemove
     const child = spawn(
-      './node_modules/.bin/wrangler',
-      ['d1', 'execute', 'TAON_D1', '--remote', '--json', '--command', sqlQuery],
+      process.execPath,
+      [
+        './node_modules/wrangler/bin/wrangler.js',
+        'd1',
+        'execute',
+        'TAON_D1',
+        '--remote',
+        '--json',
+        '--command',
+        sqlQuery,
+      ],
       {
         cwd: cwdWorker,
         shell: false,
@@ -184,9 +193,9 @@ export namespace UtilsCloudflare {
     while (true) {
       try {
         await execFileAsync(
-          'npx',
+          process.execPath,
           [
-            'wrangler',
+            './node_modules/wrangler/bin/wrangler.js',
             'd1',
             'execute',
             'TAON_D1',
@@ -198,6 +207,13 @@ export namespace UtilsCloudflare {
           {
             cwd: cwdWorker,
             maxBuffer: 20 * 1024 * 1024,
+            shell: false,
+            env: {
+              ...process.env,
+              CI: 'true',
+              NO_COLOR: '1',
+              FORCE_COLOR: '0',
+            },
           },
         );
         break;
@@ -226,11 +242,18 @@ export namespace UtilsCloudflare {
     //#region @esmRemove
     try {
       const stdout = child_process.execFileSync(
-        'npx',
-        ['wrangler', 'whoami', '--json'],
+        process.execPath,
+        ['./node_modules/wrangler/bin/wrangler.js', 'whoami', '--json'],
         {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
+          shell: false,
+          env: {
+            ...process.env,
+            CI: 'true',
+            NO_COLOR: '1',
+            FORCE_COLOR: '0',
+          },
         },
       );
 
@@ -292,10 +315,26 @@ export namespace UtilsCloudflare {
     //#region @backendFunc
     //#region @esmRemove
     try {
-      const data = await UtilsExecProc.spawnAsync(
-        'npx wrangler whoami',
-      ).getOutput();
+      const execFileAsync = promisify(execFile);
+
+      const data = await execFileAsync(
+        process.execPath,
+        ['./node_modules/wrangler/bin/wrangler.js', 'whoami'],
+        {
+          shell: false,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            CI: 'true',
+            NO_COLOR: '1',
+            FORCE_COLOR: '0',
+          },
+          timeout: 30_000,
+        },
+      );
+
       const dataStr = data.stdout + data.stderr;
+
       if (
         dataStr.includes('You are not authenticated') ||
         dataStr.includes('failed to fetch auth to') ||
@@ -303,6 +342,7 @@ export namespace UtilsCloudflare {
       ) {
         return false;
       }
+
       return true;
     } catch {
       return false;
@@ -328,12 +368,23 @@ export namespace UtilsCloudflare {
 
     try {
       const result = await execFileAsync(
-        './node_modules/.bin/wrangler',
-        ['deployments', 'list', '--json'],
+        process.execPath,
+        [
+          './node_modules/wrangler/bin/wrangler.js',
+          'deployments',
+          'list',
+          '--json',
+        ],
         {
           cwd: cwdWorker,
-          env: { ...process.env, CI: 'true', FORCE_COLOR: '0' },
+          env: {
+            ...process.env,
+            CI: 'true',
+            NO_COLOR: '1',
+            FORCE_COLOR: '0',
+          },
           timeout: 30_000,
+          shell: false,
         },
       );
 
@@ -351,6 +402,7 @@ export namespace UtilsCloudflare {
       if (/\[code:\s*(10090|10007)\s*\]/i.test(output)) {
         return false;
       }
+
       console.error(error);
       Helpers.error('Not able to check if worker is deployed', false, true);
       throw error;
