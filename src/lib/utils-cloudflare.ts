@@ -351,7 +351,7 @@ export namespace UtilsCloudflare {
       if (/\[code:\s*(10090|10007)\s*\]/i.test(output)) {
         return false;
       }
-
+      console.error(error);
       Helpers.error('Not able to check if worker is deployed', false, true);
       throw error;
     } finally {
