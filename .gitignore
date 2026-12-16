@@ -63,6 +63,7 @@
 /karma.conf.js
 /libpeerconnection.log
 /local_release
+/native
 /node_modules
 /npm-debug.log
 /npm-debug.log*

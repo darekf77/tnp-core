@@ -845,7 +845,6 @@ for ($i = 0; $i -lt 30 -and $processId; $i++) {
   //#endregion
 
   //#region utils os / is [...]
-  // console.log('kurwa')
   export const isNodeVersionOk = (options?: {
     required?: string;
     log?: boolean;

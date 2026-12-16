@@ -872,6 +872,38 @@ error: ${(error as Error)?.message}`,
   };
   //#endregion
 
+  //#region is binary file
+  export function isBinaryFile(filePath: string): boolean {
+    //#region @backendFunc
+    //#region @esmRemove
+    const fd = fse.openSync(filePath, 'r');
+
+    try {
+      const buffer = Buffer.alloc(8192);
+      const bytesRead = fse.readSync(fd, buffer, 0, buffer.length, 0);
+      const sample = buffer.subarray(0, bytesRead);
+
+      if (sample.includes(0)) {
+        return true;
+      }
+
+      try {
+        new TextDecoder('utf-8', { fatal: true }).decode(sample, {
+          stream: true,
+        });
+        return false;
+      } catch {
+        return true;
+      }
+    } finally {
+      fse.closeSync(fd);
+    }
+    //#endregion
+    return void 0 as any;
+    //#endregion
+  }
+  //#endregion
+
   //#region utils files folders sync / copy file
   export const copyFile = (
     sourcePath: string | string[],
@@ -879,34 +911,23 @@ error: ${(error as Error)?.message}`,
     options?: {
       transformTextFn?: (input: string) => string;
       debugMode?: boolean;
-      fast?: boolean;
       dontCopySameContent?: boolean;
     },
   ): boolean => {
     //#region @backendFunc
     sourcePath = crossPlatformPath(sourcePath);
     destinationPath = crossPlatformPath(destinationPath);
-    if (_.isUndefined(options)) {
-      options = {} as any;
-    }
+    options = options || {};
     if (_.isUndefined(options.debugMode)) {
       options.debugMode = false;
-    }
-    if (_.isUndefined(options.debugMode)) {
-      options.fast = true;
     }
     if (_.isUndefined(options.dontCopySameContent)) {
       options.dontCopySameContent = true;
     }
-    const { debugMode, fast, transformTextFn, dontCopySameContent } = options;
-    if (_.isFunction(transformTextFn) && fast) {
-      Helpers.error(
-        `[taon-helpers][copyFile] You cannot use  transformTextFn in fast mode`,
-      );
-    }
+    let { debugMode, transformTextFn, dontCopySameContent } = options;
 
     if (!fse.existsSync(sourcePath)) {
-      Helpers.logWarn(
+      Helpers.warn(
         `[taon-helpers][copyFile] No able to find source of ${sourcePath}`,
       );
       return false;
@@ -952,12 +973,22 @@ error: ${(error as Error)?.message}`,
     }
     //#endregion
 
-    if (dontCopySameContent && fse.existsSync(destinationPath)) {
-      const destinationContent = Helpers.readFile(destinationPath);
-      const sourceContent = Helpers.readFile(sourcePath).toString();
-      if (destinationContent === sourceContent) {
+    if (
+      !transformTextFn &&
+      dontCopySameContent &&
+      fse.existsSync(destinationPath)
+    ) {
+      const destinationContent =
+        UtilsFilesFoldersSync.readFile(destinationPath);
+      const sourceContent = UtilsFilesFoldersSync.readFile(sourcePath);
+      if (
+        typeof destinationContent === typeof sourceContent &&
+        destinationContent === sourceContent
+      ) {
         // @REMEMBER uncomment if any problem
-        // Helpers.log(`Destination has the same content as source: ${path.basename(sourcePath)}`);
+        Helpers.log(
+          `Destination has the same content as source: ${path.basename(sourcePath)}`,
+        );
         return false;
       }
     }
@@ -965,10 +996,12 @@ error: ${(error as Error)?.message}`,
     debugMode &&
       Helpers.log(`path.extname(sourcePath) ${path.extname(sourcePath)}`);
 
-    if (fast || !extAllowedToReplace.includes(path.extname(sourcePath))) {
+    if (isBinaryFile(sourcePath)) {
+      Helpers.log(`fast copy ${path.basename(sourcePath)}`);
       fse.copyFileSync(sourcePath, destinationPath);
     } else {
-      let sourceData = Helpers.readFile(sourcePath).toString();
+      Helpers.log(`slow ${path.basename(sourcePath)}`);
+      let sourceData = UtilsFilesFoldersSync.readFile(sourcePath).toString();
       if (_.isFunction(transformTextFn)) {
         sourceData = transformTextFn(sourceData);
       }
@@ -981,7 +1014,7 @@ ${sourceData}
 ============================================================================================
         `);
 
-      Helpers.writeFile(destinationPath, sourceData);
+      UtilsFilesFoldersSync.writeFile(destinationPath, sourceData);
     }
 
     return true;
