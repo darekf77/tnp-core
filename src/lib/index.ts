@@ -39,7 +39,7 @@ export * from './utils-temp-folder';
 export * from './utils-browser';
 export * from './utils-cloudflare';
 export * from './utils-crypto';
-export * from './decode-env';
+export * from './decode-encode-env';
 // export * from './utils-imports';
 export * from './lowdb'; // @backend
 export * from './jsonc-parser';

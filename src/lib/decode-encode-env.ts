@@ -37,3 +37,14 @@ export async function decodeEnv(
   }
   return encryptedValue;
 }
+
+export async function encodeEnv(
+  value: string,
+  password: string,
+): Promise<string> {
+  return (
+    UtilsSecretEnv.TAON_ENCRYPTED_START +
+    (await UtilsSecretEnv.encrypt(value, password)) +
+    UtilsSecretEnv.TAON_ENCRYPTED_END
+  );
+}
