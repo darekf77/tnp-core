@@ -750,7 +750,7 @@ export namespace UtilsTerminal {
      */
     defaultValue?: boolean;
     engine?: 'inquirer-toggle' | 'prompts' | 'enquirer' | '@inquirer/prompts';
-  }) => {
+  }): Promise<boolean> => {
     //#region @backendFunc
     options = options || ({} as any);
     options.defaultValue = _.isBoolean(options.defaultValue)

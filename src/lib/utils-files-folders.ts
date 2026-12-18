@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import type { Dirent } from 'fs';
 
 import type { CopyOptionsSync } from 'fs-extra';
+import * as minimatch from 'minimatch'; // @backend @esmRemove
 
 import {
   dotTaonFolder,
@@ -811,63 +812,98 @@ error: ${(error as Error)?.message}`,
 
   //#region utils files folders sync / filter dont copy
   export const filterDontCopy = (
-    basePathFoldersTosSkip: string[],
+    basePathFoldersOrPatternTosSkip: string[],
     projectOrBasepath: string,
   ) => {
     //#region @backendFunc
+    //#region @esmRemove
+    const basePath = crossPlatformPath(projectOrBasepath);
+
+    const patterns = basePathFoldersOrPatternTosSkip.map(pattern =>
+      crossPlatformPath(pattern).replace(/^\/+|\/+$/g, ''),
+    );
+
     return (src: string, dest: string): boolean => {
-      // console.log('src', src)
-      src = crossPlatformPath(src);
-      const baseFolder = _.first(
-        crossPlatformPath(src)
-          .replace(crossPlatformPath(projectOrBasepath), '')
-          .replace(/^\//, '')
-          .split('/'),
+      const relativePath = crossPlatformPath(
+        path.relative(basePath, crossPlatformPath(src)),
       );
 
-      // console.log('baseFolder', baseFolder)
-      if (!baseFolder || baseFolder.trim() === '') {
+      if (!relativePath || relativePath === '.') {
         return true;
       }
-      const isAllowed = _.isUndefined(
-        basePathFoldersTosSkip.find(f =>
-          baseFolder.startsWith(crossPlatformPath(f)),
-        ),
-      );
 
-      // console.log('isAllowed', isAllowed)
-      return isAllowed;
+      const baseFolder = relativePath.split('/')[0];
+
+      return !patterns.some(pattern => {
+        const isPattern = /[*?[\]{}()]/.test(pattern);
+
+        // Preserve existing behavior for simple folder names.
+        if (!isPattern && !pattern.includes('/')) {
+          return baseFolder.startsWith(pattern);
+        }
+
+        // Support relative paths and glob patterns.
+        return (
+          minimatch(relativePath, pattern, { dot: true }) ||
+          minimatch(relativePath, `${pattern}/**`, { dot: true })
+        );
+      });
     };
+    //#endregion
+    return void 0 as any;
     //#endregion
   };
   //#endregion
 
   //#region utils files folders sync / filter only copy
   export const filterOnlyCopy = (
-    basePathFoldersOnlyToInclude: string[],
+    basePathFoldersOrPatternOnlyToInclude: string[],
     projectOrBasepath: string,
   ) => {
     //#region @backendFunc
+    //#region @esmRemove
+    const basePath = crossPlatformPath(projectOrBasepath);
+
+    const patterns = basePathFoldersOrPatternOnlyToInclude.map(pattern =>
+      crossPlatformPath(pattern).replace(/^\/+|\/+$/g, ''),
+    );
+
     return (src: string, dest: string): boolean => {
-      src = crossPlatformPath(src);
-      const baseFolder = _.first(
-        crossPlatformPath(src)
-          .replace(crossPlatformPath(projectOrBasepath), '')
-          .replace(/^\//, '')
-          .split('/'),
+      const relativePath = crossPlatformPath(
+        path.relative(basePath, crossPlatformPath(src)),
       );
 
-      if (!baseFolder || baseFolder.trim() === '') {
+      if (!relativePath || relativePath === '.') {
         return true;
       }
-      const isAllowed = !_.isUndefined(
-        basePathFoldersOnlyToInclude.find(f =>
-          baseFolder.startsWith(crossPlatformPath(f)),
-        ),
-      );
 
-      return isAllowed;
+      const baseFolder = relativePath.split('/')[0];
+
+      return patterns.some(pattern => {
+        const isPattern = /[*?[\]{}()]/.test(pattern);
+
+        // Preserve existing behavior for simple folder names.
+        if (!isPattern && !pattern.includes('/')) {
+          return baseFolder.startsWith(pattern);
+        }
+
+        const options = { dot: true };
+
+        return (
+          // Match the path itself.
+          minimatch(relativePath, pattern, options) ||
+          // Allow descendants of matched directories.
+          minimatch(relativePath, `${pattern}/**`, options) ||
+          // Allow traversal through potential parent directories.
+          minimatch(relativePath, pattern, {
+            ...options,
+            partial: true,
+          })
+        );
+      });
     };
+    //#endregion
+    return void 0 as any;
     //#endregion
   };
   //#endregion
