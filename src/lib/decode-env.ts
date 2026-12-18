@@ -2,7 +2,10 @@ import { GlobalStorage } from './global-storage';
 import { Helpers } from './helpers';
 import { UtilsSecretEnv } from './utils-secret-env';
 
-export async function decodeEnv(encryptedValue: string | any): Promise<string> {
+export async function decodeEnv(
+  encryptedValue: string | any,
+  masterPasswordParam = '',
+): Promise<string> {
   if (!encryptedValue || typeof encryptedValue !== 'string') {
     return encryptedValue;
   }
@@ -10,7 +13,7 @@ export async function decodeEnv(encryptedValue: string | any): Promise<string> {
     encryptedValue.startsWith(UtilsSecretEnv.TAON_ENCRYPTED_START) &&
     encryptedValue.endsWith(UtilsSecretEnv.TAON_ENCRYPTED_END)
   ) {
-    let masterKey: string = '';
+    let masterKey: string = masterPasswordParam || '';
     try {
       masterKey =
         (GlobalStorage.get(UtilsSecretEnv.MASTER_PASS_KEY) as string) ||
