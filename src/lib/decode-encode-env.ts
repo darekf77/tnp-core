@@ -16,6 +16,7 @@ export async function decodeEnv(
     let masterKey: string = masterPasswordParam || '';
     try {
       masterKey =
+        masterKey ||
         (GlobalStorage.get(UtilsSecretEnv.MASTER_PASS_KEY) as string) ||
         (globalThis[UtilsSecretEnv.MASTER_PASS_KEY] as string) ||
         (process.env[UtilsSecretEnv.MASTER_PASS_KEY] as string);
