@@ -493,4 +493,34 @@ export namespace UtilsNetwork {
   //#endregion
 
   //#endregion
+
+  //#region utils network / get local ip origins
+  export const getLocalIpOrigins = (): string[] => {
+    //#region @backendFunc
+    const interfaces = os.networkInterfaces();
+    const origins = new Set<string>();
+
+    for (const addrs of Object.values(interfaces)) {
+      if (!addrs) {
+        continue;
+      }
+
+      for (const addr of addrs) {
+        if (addr.internal || addr.family !== 'IPv4') {
+          continue;
+        }
+
+        if (!UtilsNetwork.isPrivateIp(addr.address)) {
+          continue;
+        }
+
+        origins.add(`http://${addr.address}`);
+        origins.add(`https://${addr.address}`);
+      }
+    }
+
+    return [...origins];
+    //#endregion
+  };
+  //#endregion
 }
