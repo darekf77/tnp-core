@@ -22,6 +22,42 @@ export namespace UtilsNetwork {
     output?: string; // raw ping output
   }
 
+  /**
+   * Examples
+   *
+   * 10.0.0.0/8	Yes
+   * 172.16.0.0/12	Yes
+   * 192.168.0.0/16	Yes
+   * 127.0.0.1	No — loopback
+   * 8.8.8.8	No — public
+   *
+   * @param ip
+   * @returns
+   */
+  export function isPrivateIp(ip: string): boolean {
+    if (!ip) {
+      return false;
+    }
+
+    const parts = ip.trim().split('.');
+
+    if (parts.length !== 4 || parts.some(part => !/^\d{1,3}$/.test(part))) {
+      return false;
+    }
+
+    const octets = parts.map(Number);
+
+    if (octets.some(octet => octet > 255)) {
+      return false;
+    }
+
+    const [a, b] = octets;
+
+    return (
+      a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    );
+  }
+
   export async function checkPing(
     host: string,
     timeoutMs = 3000,
