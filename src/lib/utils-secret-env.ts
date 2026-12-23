@@ -10,11 +10,39 @@ export namespace UtilsSecretEnv {
   const VERSION = 'v1';
 
   const PBKDF2_ITERATIONS = 60_000;
+  const MAX_PORTABLE_PBKDF2_ITERATIONS = 100_000;
+  const CRYPTO_TIMEOUT_MS = 5_000;
+
   const SALT_LENGTH = 16;
   const IV_LENGTH = 12;
   const KEY_LENGTH = 256;
 
   //#region helpers
+
+  function isCloudflareWorker(): boolean {
+    return globalThis.navigator?.userAgent === 'Cloudflare-Workers';
+  }
+
+  async function withTimeout<T>(
+    promise: Promise<T>,
+    message: string,
+    timeoutMs = CRYPTO_TIMEOUT_MS,
+  ): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    }
+  }
 
   function bytesToBase64(bytes: Uint8Array): string {
     let binary = '';
@@ -51,21 +79,24 @@ export namespace UtilsSecretEnv {
       ['deriveKey'],
     );
 
-    return crypto.subtle.deriveKey(
-      {
-        name: 'PBKDF2',
-        // @ts-ignore
-        salt,
-        iterations: PBKDF2_ITERATIONS,
-        hash: 'SHA-256',
-      },
-      passwordKey,
-      {
-        name: 'AES-GCM',
-        length: KEY_LENGTH,
-      },
-      false,
-      ['encrypt', 'decrypt'],
+    return withTimeout(
+      crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          // @ts-ignore
+          salt,
+          iterations: PBKDF2_ITERATIONS,
+          hash: 'SHA-256',
+        },
+        passwordKey,
+        {
+          name: 'AES-GCM',
+          length: KEY_LENGTH,
+        },
+        false,
+        ['encrypt', 'decrypt'],
+      ),
+      `[Taon] PBKDF2 key derivation timed out (${PBKDF2_ITERATIONS} iterations).`,
     );
   }
 
@@ -134,8 +165,16 @@ export namespace UtilsSecretEnv {
 
     const iterations = Number(iterationsString);
 
-    if (!Number.isInteger(iterations) || iterations <= 0) {
+    if (!Number.isSafeInteger(iterations) || iterations <= 0) {
       throw new Error('Invalid PBKDF2 iteration count.');
+    }
+
+    if (iterations > MAX_PORTABLE_PBKDF2_ITERATIONS) {
+      throw new Error(
+        `[Taon] PBKDF2 iteration count ${iterations} exceeds the ` +
+          `Cloudflare compatibility limit of ${MAX_PORTABLE_PBKDF2_ITERATIONS}. ` +
+          'Decrypt and re-encrypt this secret locally before deployment.',
+      );
     }
 
     const salt = base64ToBytes(saltBase64);
@@ -152,21 +191,24 @@ export namespace UtilsSecretEnv {
       ['deriveKey'],
     );
 
-    const key = await crypto.subtle.deriveKey(
-      {
-        name: 'PBKDF2',
-        // @ts-ignore
-        salt,
-        iterations,
-        hash: 'SHA-256',
-      },
-      passwordKey,
-      {
-        name: 'AES-GCM',
-        length: KEY_LENGTH,
-      },
-      false,
-      ['decrypt'],
+    const key = await withTimeout(
+      crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          // @ts-ignore
+          salt,
+          iterations,
+          hash: 'SHA-256',
+        },
+        passwordKey,
+        {
+          name: 'AES-GCM',
+          length: KEY_LENGTH,
+        },
+        false,
+        ['decrypt'],
+      ),
+      `[Taon] PBKDF2 key derivation timed out (${iterations} iterations).`,
     );
 
     try {
