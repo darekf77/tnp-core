@@ -1,5 +1,6 @@
 //#region imports
 import 'reflect-metadata';
+import { Capacitor } from '@capacitor/core'; // @browser
 import type NotificationCenter from 'node-notifier/notifiers/notificationcenter';
 
 import {
@@ -22,6 +23,36 @@ import { UtilsTerminal } from './utils-terminal';
 //#endregion
 
 export namespace UtilsOs {
+  export function isRunningInCapacitor(): boolean {
+    //#region @browser
+    return Capacitor.isNativePlatform();
+    //#endregion
+
+    //#region @backend
+    return false;
+    //#endregion
+  }
+
+  export function isRunningInCapacitorAndroid(): boolean {
+    //#region @browser
+    return Capacitor.getPlatform() === 'android';
+    //#endregion
+
+    //#region @backend
+    return false;
+    //#endregion
+  }
+
+  export function isRunningInCapacitorIos(): boolean {
+    //#region @browser
+    return Capacitor.getPlatform() === 'ios';
+    //#endregion
+
+    //#region @backend
+    return false;
+    //#endregion
+  }
+
   //#region utils os / is running in browser
   /**
    * check if script is running in client browser
