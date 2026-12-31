@@ -17,17 +17,29 @@ export namespace UtilsHttp {
     | 'post'
     | 'put'
     | 'delete'
+    | 'query'
     | 'patch'
     | 'head'
+    | 'options'
     | 'jsonp';
 
-  export const HttpMethodArr: Method[] = [
-    'get',
+  export const HttpMethodsWithBodySupport: Method[] = [
     'post',
     'put',
     'delete',
+    'query',
     'patch',
+  ];
+
+  export const HttpMethodsWithoutBodySupport: Method[] = [
+    'get',
     'head',
+    'options',
+  ];
+
+  export const HttpMethodArr: Method[] = [
+    ...HttpMethodsWithBodySupport,
+    ...HttpMethodsWithoutBodySupport,
     'jsonp',
   ];
   //#endregion
